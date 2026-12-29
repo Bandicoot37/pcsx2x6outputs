@@ -56,3 +56,5 @@ Please refer to the [PCSX2x6 website](https://ps2homebrew-arcade.github.io/pcsx2
 
 - israpps, Tovarichtch, DiscoStarSlayer, Uyjulian, krHACKen, and the other
   PCSX2x6/PCSX2 contributors.
+
+<!-- CI: validate Windows network output build -->
