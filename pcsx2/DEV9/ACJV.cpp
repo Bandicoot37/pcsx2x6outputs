@@ -1524,13 +1524,11 @@ void ACJV::threadMemoryOutputs()
 		{
 			if (s_p1RecoilHigh)
 			{
-				Outputs->SetValue(P1_Recoil, 0);
 				Outputs->SetValue(P1_CtmRecoil, 0);
 				s_p1RecoilHigh = false;
 			}
 			else if (s_p2RecoilHigh)
 			{
-				Outputs->SetValue(P2_Recoil, 0);
 				Outputs->SetValue(P2_CtmRecoil, 0);
 				s_p2RecoilHigh = false;
 			}
@@ -1574,7 +1572,6 @@ void ACJV::threadMemoryOutputs()
 
 					if (p1ammoCount < s_p1LastAmmo)
 					{
-						Outputs->SetValue(P1_Recoil, 1);
 						Outputs->SetValue(P1_CtmRecoil, 1);
 						s_p1RecoilHigh = true;
 					}
@@ -1582,7 +1579,6 @@ void ACJV::threadMemoryOutputs()
 
 					if (p2ammoCount < s_p2LastAmmo)
 					{
-						Outputs->SetValue(P2_Recoil, 1);
 						Outputs->SetValue(P2_CtmRecoil, 1);
 						s_p2RecoilHigh = true;
 					}
