@@ -13,5 +13,5 @@ jobs:
       jobName: "Clang AVX2"
       artifactPrefixName: "PCSX2-windows-Qt-x64-avx2-clang"
       configuration: Release Clang AVX2
-      os: windows-2022
+      os: windows-2025-vs2026
     secrets: inherit
