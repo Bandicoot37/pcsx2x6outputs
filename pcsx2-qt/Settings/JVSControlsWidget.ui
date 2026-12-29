@@ -237,6 +237,16 @@
 						    </property>
 					    </widget>
 				    </item>
+                   <item row="2" column="0">
+                    <widget class="QLabel" name="outputsModeLabel">
+                     <property name="text"><string>Outputs mode</string></property>
+                    </widget>
+                   </item>
+                   <item row="2" column="1">
+                    <widget class="QComboBox" name="outputsMode">
+                     <property name="toolTip"><string>Windows message outputs or MAME-compatible network outputs on TCP 127.0.0.1:8000. Restart the game to change the active transport.</string></property>
+                    </widget>
+                   </item>
 				 </layout>
                 </widget>
                </item>
