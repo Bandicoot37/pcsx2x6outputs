@@ -27,10 +27,26 @@ enum EOutputs
 	OutputUnknown = -1,
 	OutputPause = 0,
 	P1_Recoil,
-	P2_Recoil
+	P2_Recoil,
+
+	// Vampire Night cabinet outputs (keep the original output IDs stable).
+	P1_LmpStart,
+	P2_LmpStart,
+	P1_GunRecoil,
+	P2_GunRecoil,
+	P1_Ammo,
+	P1_Life,
+	P1_Damaged,
+	P1_Reload,
+	P1_Death,
+	P2_Ammo,
+	P2_Life,
+	P2_Damaged,
+	P2_Reload,
+	P2_Death
 };
 
-#define NUM_OUTPUTS 3
+#define NUM_OUTPUTS 17
 
 class COutputs
 {
