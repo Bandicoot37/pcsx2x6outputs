@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/network-output-selection
+      - feature/vampire-night-14-outputs
   workflow_dispatch:
 
 jobs:
