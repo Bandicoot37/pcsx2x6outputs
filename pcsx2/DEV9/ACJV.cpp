@@ -1337,6 +1337,14 @@ void do_jvs_packet(const u8* input, u8* output) {
 
 				if(i == 1)
 				{
+					// Vampire Night uses the first GPIO byte for cabinet lamps:
+					// bit 6 = P1 Start, bit 5 = P2 Start.
+					if (s_gameid == "NM00003" && Outputs)
+					{
+						Outputs->SetValue(P1_LmpStart, (gpvalue & 0x40) ? 1 : 0);
+						Outputs->SetValue(P2_LmpStart, (gpvalue & 0x20) ? 1 : 0);
+					}
+
 					int p1Recoil = (gpvalue >= 0x50) ? 1 : 0;
 					
 					// GPIO recoil seems to only be used by TC3 and TC4, but other games may set gpvalue for other purposes, so check game ID and recoil bit before triggering
@@ -1517,11 +1525,13 @@ void ACJV::threadMemoryOutputs()
 			if (s_p1RecoilHigh)
 			{
 				Outputs->SetValue(P1_Recoil, 0);
+				Outputs->SetValue(P1_GunRecoil, 0);
 				s_p1RecoilHigh = false;
 			}
 			else if (s_p2RecoilHigh)
 			{
 				Outputs->SetValue(P2_Recoil, 0);
+				Outputs->SetValue(P2_GunRecoil, 0);
 				s_p2RecoilHigh = false;
 			}
 			else
@@ -1557,10 +1567,15 @@ void ACJV::threadMemoryOutputs()
 					p1ammoCount = memRead32(0x3CBBC4);
 					p2ammoCount = memRead32(0x3CBE78);
 
+					// These are the same Vampire Night RAM counters used by the
+					// reference recomp's cabinet-output implementation.
+					Outputs->SetValue(P1_Ammo, static_cast<UINT8>(std::min<u32>(p1ammoCount, 255)));
+					Outputs->SetValue(P2_Ammo, static_cast<UINT8>(std::min<u32>(p2ammoCount, 255)));
 
 					if (p1ammoCount < s_p1LastAmmo)
 					{
 						Outputs->SetValue(P1_Recoil, 1);
+						Outputs->SetValue(P1_GunRecoil, 1);
 						s_p1RecoilHigh = true;
 					}
 					s_p1LastAmmo = p1ammoCount;
@@ -1568,6 +1583,7 @@ void ACJV::threadMemoryOutputs()
 					if (p2ammoCount < s_p2LastAmmo)
 					{
 						Outputs->SetValue(P2_Recoil, 1);
+						Outputs->SetValue(P2_GunRecoil, 1);
 						s_p2RecoilHigh = true;
 					}
 					s_p2LastAmmo = p2ammoCount;
