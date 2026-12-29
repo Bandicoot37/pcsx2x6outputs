@@ -29,24 +29,18 @@ enum EOutputs
 	P1_Recoil,
 	P2_Recoil,
 
-	// Vampire Night cabinet outputs (keep the original output IDs stable).
-	P1_LmpStart,
-	P2_LmpStart,
-	P1_GunRecoil,
-	P2_GunRecoil,
+	// Vampire Night outputs required by the cabinet.
 	P1_Ammo,
 	P1_Life,
 	P1_Damaged,
-	P1_Reload,
-	P1_Death,
 	P2_Ammo,
 	P2_Life,
 	P2_Damaged,
-	P2_Reload,
-	P2_Death
+	P1_CtmRecoil,
+	P2_CtmRecoil
 };
 
-#define NUM_OUTPUTS 17
+#define NUM_OUTPUTS 11
 
 class COutputs
 {
