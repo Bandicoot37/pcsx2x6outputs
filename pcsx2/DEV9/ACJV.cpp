@@ -16,6 +16,7 @@
 #ifdef _WIN32
 #define NOMINMAX
 #include <Outputs/WinOutputs.h>
+#include <Outputs/NetOutputs.h>
 #endif
 
 #include "Memory.h"
@@ -85,11 +86,13 @@ static std::atomic<bool> s_lightgun_link_2p{false};
 static std::string s_gameid;
 
 static std::atomic<bool> s_outputs_enabled{false};
+static std::atomic<int> s_outputs_mode{0}; // 0 = Windows messages, 1 = MAME network TCP
 static int s_last_recoil = 0;
 static u32 s_p1LastAmmo = 0; //INT32_MAX;
 static u32 s_p2LastAmmo = 0; //INT32_MAX;
 static bool s_p1RecoilHigh = false;
 static bool s_p2RecoilHigh = false;
+static std::atomic<bool> s_recoil_thread_running{false};
 std::thread* memoryRecoilThread = nullptr;
 COutputs* Outputs = nullptr;
 
@@ -271,15 +274,23 @@ void ACJV::LoadConfig(const SettingsInterface& si)
 	s_sinden_border_thickness = si.GetIntValue(CONFIG_SECTION, "SindenBorderThickness", 10);
 	s_lightgun_link_2p = si.GetBoolValue(CONFIG_SECTION, "LightgunLinkAs2P", false);
 	s_outputs_enabled = si.GetBoolValue(CONFIG_SECTION, "OutputsEnabled", false);
+	s_outputs_mode = si.GetIntValue(CONFIG_SECTION, "OutputsMode", 0);
 }
 
 void ACJV::Shutdown() 
 {
-	if (Outputs)
+	// The memory recoil sampler may still be calling Outputs->SetValue().
+	// Join it before deleting either output transport.
+	s_recoil_thread_running.store(false, std::memory_order_release);
+	if (memoryRecoilThread)
 	{
-		delete Outputs;
-		Outputs = nullptr;
+		if (memoryRecoilThread->joinable())
+			memoryRecoilThread->join();
+		delete memoryRecoilThread;
+		memoryRecoilThread = nullptr;
 	}
+	delete Outputs;
+	Outputs = nullptr;
 }
 
 void ACJV::CopyConfiguration(SettingsInterface* dest_si, const SettingsInterface& src_si, bool copy_settings, bool copy_bindings)
@@ -298,6 +309,7 @@ void ACJV::CopyConfiguration(SettingsInterface* dest_si, const SettingsInterface
 		dest_si->CopyBoolValue(src_si, CONFIG_SECTION, "InvertSteering");
 		dest_si->CopyBoolValue(src_si, CONFIG_SECTION, "LightgunLinkAs2P");
 		dest_si->CopyBoolValue(src_si, CONFIG_SECTION, "OutputsEnabled");
+		dest_si->CopyIntValue(src_si, CONFIG_SECTION, "OutputsMode");
 	}
 
 	if (copy_bindings)
@@ -360,6 +372,7 @@ void ACJV::SetDefaultConfiguration(SettingsInterface& si)
 	si.SetIntValue(CONFIG_SECTION, "SindenBorderMode", 0);
 	si.SetIntValue(CONFIG_SECTION, "SindenBorderThickness", 10);
 	si.SetBoolValue(CONFIG_SECTION, "OutputsEnabled", false);
+	si.SetIntValue(CONFIG_SECTION, "OutputsMode", 0);
 }
 
 // The game reading the JVS board: return the requested word from its read buffer (rdbuf).
@@ -586,50 +599,52 @@ void ACJV::InsertCoin(u32 slot)
 void ACJV::SetMode(JVS_MODE mode)
 {
 	m_jvsMode = mode;
-	
-	if (m_jvsMode == JVS_MODE::LIGHTGUN)
+
+	if (m_jvsMode != JVS_MODE::LIGHTGUN)
+		return;
+
+#ifdef _WIN32
+	if (!ACJV::IsOutputsEnabled())
 	{
-		// Initialize outputs for Lightgun Games
-
-		#ifdef _WIN32
-		// start recoil output server (currently using only Windows implementation, NetOutputs TODO)
-
-		if (ACJV::IsOutputsEnabled())
-		{
-			Console.WriteLn("OUTPUTS: Outputs enabled, starting Windows outputs.");
-			Outputs = new CWinOutputs();
-		}
-		else
-		{
-			Console.WriteLn("OUTPUTS: Outputs disabled.");
-			Outputs = nullptr;
-		}
-		#endif
-
-		// Initialize outputs
-		if (Outputs)
-		{
-			Console.WriteLn("OUTPUTS: initialize outputs.");
-			if (Outputs != NULL && !Outputs->Initialize())
-			{
-				Console.WriteLn("OUTPUTS: Unable to initialize outputs.");
-			}
-			else
-			{
-				Outputs->SetGame(s_gameid);
-				Outputs->Attached();
-
-				if (s_gameid == "NM00021" || s_gameid == "NM00003")
-				{
-					Console.WriteLn("OUTPUTS: Detected Cobra or Vampire, enabling memory-based recoil thread");
-					memoryRecoilThread = new std::thread(ACJV::threadMemoryOutputs);
-				}
-			}
-		}
-
-
-	
+		Console.WriteLn("OUTPUTS: Outputs disabled.");
+		return;
 	}
+
+	// SetMode can be called more than once: do not create duplicate servers
+	// or launch multiple memory recoil sampler threads.
+	if (Outputs)
+		return;
+
+	const bool use_network = (s_outputs_mode.load(std::memory_order_relaxed) == 1);
+	if (use_network)
+	{
+		Console.WriteLn("OUTPUTS: Starting MAME-compatible network outputs (TCP port 8000).");
+		Outputs = new CNetOutputs();
+	}
+	else
+	{
+		Console.WriteLn("OUTPUTS: Starting Windows message outputs.");
+		Outputs = new CWinOutputs();
+	}
+
+	if (!Outputs->Initialize())
+	{
+		Console.WriteLn("OUTPUTS: Unable to initialize output transport.");
+		delete Outputs;
+		Outputs = nullptr;
+		return;
+	}
+
+	Outputs->SetGame(s_gameid);
+	Outputs->Attached();
+
+	if ((s_gameid == "NM00021" || s_gameid == "NM00003") && !memoryRecoilThread)
+	{
+		Console.WriteLn("OUTPUTS: Detected Cobra or Vampire, enabling memory-based recoil thread.");
+		s_recoil_thread_running.store(true, std::memory_order_release);
+		memoryRecoilThread = new std::thread(ACJV::threadMemoryOutputs);
+	}
+#endif
 }
 
 void ACJV::SetWheelAxis(u32 axis, float value)
@@ -1495,7 +1510,7 @@ void ACJV::threadMemoryOutputs()
 {
 	Console.WriteLn("OUTPUTS: ACJV Recoil Thread Start");
 
-	while (s_gameid != "" && Outputs)
+	while (s_recoil_thread_running.load(std::memory_order_acquire) && s_gameid != "" && Outputs)
 	{
 		if (VMManager::GetState() == VMState::Running)
 		{

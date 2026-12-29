@@ -1499,6 +1499,7 @@
     <ClCompile Include="DEV9\ACCORE.cpp" />
     <ClCompile Include="Outputs\Outputs.cpp" />
     <ClCompile Include="Outputs\WinOutputs.cpp" />
+    <ClCompile Include="Outputs\NetOutputs.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Patch.h">
@@ -2477,6 +2478,7 @@
     </ClInclude>
     <ClInclude Include="Outputs\Outputs.h" />
     <ClInclude Include="Outputs\WinOutputs.h" />
+    <ClInclude Include="Outputs\NetOutputs.h" />
     <ClInclude Include="Outputs\Types.h" />
   </ItemGroup>
   <ItemGroup>

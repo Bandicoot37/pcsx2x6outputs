@@ -924,9 +924,11 @@ endif()
 if(WIN32)
 	list(APPEND pcsx2OutputsSources
 		Outputs/WinOutputs.cpp
+		Outputs/NetOutputs.cpp
 	)
 	list(APPEND pcsx2OutputsHeaders
 		Outputs/WinOutputs.h
+		Outputs/NetOutputs.h
 	)
 endif()
 
