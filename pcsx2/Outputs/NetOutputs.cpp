@@ -18,6 +18,9 @@
 #include <utility>
 #include <vector>
 
+// Also link Winsock when building with the Visual Studio project (not CMake).
+#pragma comment(lib, "Ws2_32.lib")
+
 namespace
 {
 constexpr unsigned short OUTPUT_TCP_PORT = 8000;
