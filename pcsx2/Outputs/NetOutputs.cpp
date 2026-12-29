@@ -103,16 +103,8 @@ bool CNetOutputs::Initialize()
     }
 
     m_running.store(true, std::memory_order_release);
-    try
-    {
-        m_thread = std::thread(&CNetOutputs::Run, this);
-    }
-    catch (...)
-    {
-        m_running.store(false, std::memory_order_release);
-        Console.WriteLn("OUTPUTS: Network: unable to start TCP worker thread.");
-        return false;
-    }
+    // PCSX2 builds with C++ exceptions disabled (/EHs-c-); do not use try/catch.
+    m_thread = std::thread(&CNetOutputs::Run, this);
 
     Console.WriteLn("OUTPUTS: Network TCP server listening on 127.0.0.1:8000.");
     return true;
