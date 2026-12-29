@@ -141,9 +141,18 @@ JVSControlsWidget::JVSControlsWidget(QWidget* parent, ControllerSettingsWindow* 
 	ControllerSettingWidgetBinder::BindWidgetToInputProfileBool(m_dialog->getProfileSettingsInterface(), m_ui.outputsEnable,
 		ACJV::CONFIG_SECTION, "OutputsEnabled", false);
 
-	#ifndef _WIN32
+	m_ui.outputsMode->addItem(tr("Windows (MAME messages)"));
+	m_ui.outputsMode->addItem(tr("Network (TCP 8000)"));
+	ControllerSettingWidgetBinder::BindWidgetToInputProfileInt(m_dialog->getProfileSettingsInterface(), m_ui.outputsMode,
+		ACJV::CONFIG_SECTION, "OutputsMode", 0);
+	m_ui.outputsMode->setEnabled(m_ui.outputsEnable->isChecked());
+	connect(m_ui.outputsEnable, &QCheckBox::toggled, m_ui.outputsMode, &QWidget::setEnabled);
+
+#ifndef _WIN32
 	m_ui.outputsEnable->hide();
-	#endif
+	m_ui.outputsModeLabel->hide();
+	m_ui.outputsMode->hide();
+#endif
 
 	// Item order MUST match the QStackedWidget page order in the .ui.
 	m_ui.pageSelector->addItem(tr("System"));
